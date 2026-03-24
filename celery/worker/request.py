@@ -567,6 +567,11 @@ class Request:
 
         self.send_event('task-succeeded', result=retval, runtime=runtime)
 
+        # NUEVO: Liberar memoria de argumentos pesados tras éxito
+        self._args = self._kwargs = None
+        self._request_dict.pop('args', None)
+        self._request_dict.pop('kwargs', None)
+
     def on_retry(self, exc_info):
         """Handler called if the task should be retried."""
         if self.task.acks_late:
@@ -662,6 +667,10 @@ class Request:
         if not return_ok:
             error('Task handler raised error: %r', exc,
                   exc_info=exc_info.exc_info)
+
+        self._args = self._kwargs = None
+        self._request_dict.pop('args', None)
+        self._request_dict.pop('kwargs', None)
 
     def acknowledge(self):
         """Acknowledge task."""

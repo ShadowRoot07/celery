@@ -138,9 +138,17 @@ class UnpickleableExceptionWrapper(Exception):
         super().__init__(exc_module, exc_cls_name, safe_exc_args,
                          text)
 
+
     def restore(self):
-        return create_exception_cls(self.exc_cls_name,
-                                    self.exc_module)(*self.exc_args)
+        try:
+            cls = create_exception_cls(self.exc_cls_name, self.exc_module)
+            return cls(*self.exc_args)
+        except Exception:
+            # Fallback seguro: No dejes que el error de serialización oculte el error real
+            return Exception(
+                f"Unpickleable: {self.exc_module}.{self.exc_cls_name}{self.exc_args}. "
+                f"Original message: {self.text}"
+            )
 
     def __str__(self):
         return self.text
